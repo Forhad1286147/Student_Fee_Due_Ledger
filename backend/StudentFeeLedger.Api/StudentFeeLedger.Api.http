@@ -1,6 +1,34 @@
-@StudentFeeLedger.Api_HostAddress = http://localhost:5089
+@BaseUrl = http://localhost:8080
 
-GET {{StudentFeeLedger.Api_HostAddress}}/weatherforecast/
-Accept: application/json
+### 1. Health Check
+GET {{BaseUrl}}/health
 
-###
+### 2. Create Branch
+POST {{BaseUrl}}/branches
+Content-Type: application/json
+
+{
+  "name": "Dhaka Main Branch",
+  "branchCode": "001",
+  "address": "Dhanmondi, Dhaka"
+}
+
+### 3. List Branches
+GET {{BaseUrl}}/branches
+
+### 4. Create Program with Courses
+POST {{BaseUrl}}/programs
+Content-Type: application/json
+
+{
+  "name": "Web Development - Spring 2027 Batch",
+  "description": "Full stack training program",
+  "courses": [
+    { "name": "Frontend", "fee": 10000 },
+    { "name": "Backend", "fee": 12000 },
+    { "name": "Database", "fee": 8000 }
+  ]
+}
+
+### 5. List Programs
+GET {{BaseUrl}}/programs
