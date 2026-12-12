@@ -1,32 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-} from 'react';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { ledgerApi } from '../api/endpoints';
 import type { BranchDto } from '../api/types';
+import { BranchContext, type BranchContextValue } from './branchContextDef';
 
 const STORAGE_KEY = 'student_fee_ledger.active_branch_id';
-
-interface BranchContextValue {
-  branches: BranchDto[];
-  selectedBranchId: string;
-  selectedBranch: BranchDto | null;
-  setSelectedBranchId: (id: string) => void;
-  isLoading: boolean;
-  error: unknown;
-  refetchBranches: () => void;
-}
-
-const BranchContext = createContext<BranchContextValue | null>(null);
+const EMPTY_BRANCHES: BranchDto[] = [];
 
 export function BranchProvider({ children }: { children: ReactNode }) {
-  const [selectedBranchId, setSelectedBranchIdState] = useState<string>(() => {
+  const [storedBranchId, setStoredBranchId] = useState<string>(() => {
     try {
       return localStorage.getItem(STORAGE_KEY) ?? '';
     } catch {
@@ -39,10 +21,11 @@ export function BranchProvider({ children }: { children: ReactNode }) {
     queryFn: ledgerApi.getBranches,
   });
 
-  const branches = branchesQuery.data ?? [];
+  const branches = branchesQuery.data ?? EMPTY_BRANCHES;
+  const { isLoading, error, refetch } = branchesQuery;
 
   const setSelectedBranchId = useCallback((id: string) => {
-    setSelectedBranchIdState(id);
+    setStoredBranchId(id);
     try {
       if (id) {
         localStorage.setItem(STORAGE_KEY, id);
@@ -54,18 +37,16 @@ export function BranchProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  useEffect(() => {
-    if (branches.length === 0) return;
-    const stillExists = branches.some((b) => b.id === selectedBranchId);
-    if (!selectedBranchId || !stillExists) {
-      setSelectedBranchId(branches[0].id);
-    }
-  }, [branches, selectedBranchId, setSelectedBranchId]);
+  const selectedBranch = useMemo(() => {
+    if (branches.length === 0) return null;
+    return branches.find((b) => b.id === storedBranchId) ?? branches[0];
+  }, [branches, storedBranchId]);
 
-  const selectedBranch = useMemo(
-    () => branches.find((b) => b.id === selectedBranchId) ?? null,
-    [branches, selectedBranchId],
-  );
+  const selectedBranchId = selectedBranch?.id ?? '';
+
+  const refetchBranches = useCallback(() => {
+    void refetch();
+  }, [refetch]);
 
   const value = useMemo<BranchContextValue>(
     () => ({
@@ -73,30 +54,12 @@ export function BranchProvider({ children }: { children: ReactNode }) {
       selectedBranchId,
       selectedBranch,
       setSelectedBranchId,
-      isLoading: branchesQuery.isLoading,
-      error: branchesQuery.error,
-      refetchBranches: () => {
-        void branchesQuery.refetch();
-      },
+      isLoading,
+      error,
+      refetchBranches,
     }),
-    [
-      branches,
-      selectedBranchId,
-      selectedBranch,
-      setSelectedBranchId,
-      branchesQuery.isLoading,
-      branchesQuery.error,
-      branchesQuery.refetch,
-    ],
+    [branches, selectedBranchId, selectedBranch, setSelectedBranchId, isLoading, error, refetchBranches],
   );
 
   return <BranchContext.Provider value={value}>{children}</BranchContext.Provider>;
-}
-
-export function useBranchContext(): BranchContextValue {
-  const ctx = useContext(BranchContext);
-  if (!ctx) {
-    throw new Error('useBranchContext must be used inside BranchProvider.');
-  }
-  return ctx;
 }

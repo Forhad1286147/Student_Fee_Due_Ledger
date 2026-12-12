@@ -8,7 +8,7 @@ import {
   Users,
 } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { useBranchContext } from '../context/BranchContext';
+import { useBranchContext } from '../context/useBranchContext';
 import { ErrorAlert } from './ErrorAlert';
 
 const navItems = [
