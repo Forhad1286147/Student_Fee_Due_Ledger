@@ -19,17 +19,20 @@ public static class DependencyInjection
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        var postgresConnection = ResolvePostgresConnectionString(configuration);
-        var redisConnection = ResolveRedisConnectionString(configuration);
-
-        services.AddDbContext<AppDbContext>(options =>
+        services.AddDbContext<AppDbContext>((sp, options) =>
+        {
+            var resolvedConfig = sp.GetRequiredService<IConfiguration>();
+            var postgresConnection = ResolvePostgresConnectionString(resolvedConfig);
             options.UseNpgsql(postgresConnection, npgsql =>
             {
                 npgsql.MigrationsAssembly(typeof(AppDbContext).Assembly.FullName);
-            }));
+            });
+        });
 
-        services.AddSingleton<IConnectionMultiplexer>(_ =>
+        services.AddSingleton<IConnectionMultiplexer>(sp =>
         {
+            var resolvedConfig = sp.GetRequiredService<IConfiguration>();
+            var redisConnection = ResolveRedisConnectionString(resolvedConfig);
             var options = ConfigurationOptions.Parse(redisConnection);
             options.AbortOnConnectFail = false;
             return ConnectionMultiplexer.Connect(options);

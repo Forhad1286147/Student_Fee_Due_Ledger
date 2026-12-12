@@ -46,10 +46,7 @@ if (autoMigrate)
 {
     using var scope = app.Services.CreateScope();
     var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    if (dbContext.Database.IsRelational())
-    {
-        await dbContext.Database.MigrateAsync();
-    }
+    await DatabaseInitializer.EnsureDatabaseAndMigrateAsync(dbContext);
 }
 
 app.UseMiddleware<ExceptionHandlingMiddleware>();
