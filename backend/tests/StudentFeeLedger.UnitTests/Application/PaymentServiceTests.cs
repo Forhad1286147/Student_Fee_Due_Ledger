@@ -120,4 +120,15 @@ public class PaymentServiceTests
 
         ex.StatusCode.ShouldBe(409);
     }
+
+    [Theory]
+    [InlineData("42000")]
+    [InlineData("12345")]
+    public async Task ReversePaymentAsync_NumericOnlyReason_ShouldThrowValidationException(string reason)
+    {
+        var ex = await Should.ThrowAsync<AppValidationException>(() =>
+            _sut.ReversePaymentAsync(Guid.NewGuid(), new ReversePaymentRequest(reason)));
+
+        ex.StatusCode.ShouldBe(400);
+    }
 }

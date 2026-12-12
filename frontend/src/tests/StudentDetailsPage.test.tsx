@@ -110,4 +110,43 @@ describe('StudentDetailsPage', () => {
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent(/Cannot connect to the backend server/i);
   });
+
+  it('rejects numeric-only reversal reason such as 42000', async () => {
+    vi.spyOn(ledgerApi, 'getStudentLedger').mockResolvedValue({
+      ...sampleLedger,
+      totalPaid: 5000,
+      due: 5000,
+      payments: [
+        {
+          id: 'pay-1',
+          studentId: 'student-1',
+          branchId: 'branch-1',
+          branchName: 'Dhaka Main',
+          branchCode: '001',
+          amount: 5000,
+          receiptNumber: '0010000001',
+          receivedAt: '2026-12-11T10:00:00Z',
+          isReversed: false,
+          reversal: null,
+          createdAt: '2026-12-11T10:00:00Z',
+        },
+      ],
+    });
+    const reverseSpy = vi.spyOn(ledgerApi, 'reversePayment');
+
+    renderStudentDetails();
+
+    const reverseBtn = await screen.findByRole('button', { name: /^Reverse$/i });
+    fireEvent.click(reverseBtn);
+
+    const reasonBox = await screen.findByLabelText(/Reason for Reversal/i);
+    fireEvent.change(reasonBox, { target: { value: '42000' } });
+
+    const confirmBtn = screen.getByRole('button', { name: /Confirm Reverse/i });
+    fireEvent.click(confirmBtn);
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(/not just a Taka amount or number/i);
+    expect(reverseSpy).not.toHaveBeenCalled();
+  });
 });

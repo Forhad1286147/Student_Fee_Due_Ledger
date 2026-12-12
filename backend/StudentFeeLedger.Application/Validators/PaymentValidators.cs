@@ -21,6 +21,8 @@ public sealed class ReversePaymentRequestValidator : AbstractValidator<ReversePa
     {
         RuleFor(x => x.Reason)
             .NotEmpty().WithMessage("Reversal reason is required.")
-            .MaximumLength(500).WithMessage("Reversal reason cannot exceed 500 characters.");
+            .MaximumLength(500).WithMessage("Reversal reason cannot exceed 500 characters.")
+            .Must(reason => !string.IsNullOrWhiteSpace(reason) && reason.Any(char.IsLetter))
+            .WithMessage("Reversal reason must describe the mistake in words (not just numbers).");
     }
 }
